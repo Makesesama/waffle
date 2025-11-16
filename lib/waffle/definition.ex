@@ -19,6 +19,8 @@ defmodule Waffle.Definition do
 
     * `Waffle.Actions.Url`
 
+    * `Waffle.Actions.Download`
+
   """
 
   defmacro __using__(_options) do
@@ -29,6 +31,7 @@ defmodule Waffle.Definition do
       use Waffle.Actions.Store
       use Waffle.Actions.Delete
       use Waffle.Actions.Url
+      use Waffle.Actions.Download
     end
   end
 end

@@ -213,4 +213,54 @@ defmodule WaffleTest.Storage.Local do
     DummyDefinition.store("https://www.google.com/favicon.ico")
     assert Enum.empty?(File.ls!("waffletest/tmp"))
   end
+
+  test "download file" do
+    assert {:ok, "original-image.png"} ==
+             Local.put(
+               DummyDefinition,
+               :original,
+               {Waffle.File.new(%{filename: "original-image.png", path: @img}, DummyDefinition),
+                nil}
+             )
+
+    {:ok, binary, content_type} = DummyDefinition.download("image.png", :original)
+
+    assert is_binary(binary)
+    assert byte_size(binary) > 0
+    assert content_type == "image/png"
+
+    # Verify it's the same content as the original
+    original_binary = File.read!(@img)
+    assert binary == original_binary
+
+    :ok = Local.delete(DummyDefinition, :original, {%{file_name: "image.png"}, nil})
+  end
+
+  test "download file with storage prefix" do
+    assert {:ok, "original-image.png"} ==
+             Local.put(
+               DummyDefinitionWithPrefix,
+               :original,
+               {Waffle.File.new(
+                  %{filename: "original-image.png", path: @img},
+                  DummyDefinitionWithPrefix
+                ), nil}
+             )
+
+    {:ok, binary, content_type} = DummyDefinitionWithPrefix.download("image.png", :original)
+
+    assert is_binary(binary)
+    assert byte_size(binary) > 0
+    assert content_type == "image/png"
+
+    :ok = Local.delete(DummyDefinitionWithPrefix, :original, {%{file_name: "image.png"}, nil})
+  end
+
+  test "download nonexistent file" do
+    {:error, :enoent} = DummyDefinition.download("nonexistent.png", :original)
+  end
+
+  test "download skipped version" do
+    {:error, :no_file} = DummyDefinition.download("image.png", :skipped)
+  end
 end

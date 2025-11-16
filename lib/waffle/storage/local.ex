@@ -70,10 +70,35 @@ defmodule Waffle.Storage.Local do
     |> File.rm()
   end
 
+  @impl true
+  def download(definition, version, file_and_scope) do
+    file_path = Path.join([
+      definition.storage_dir_prefix(),
+      definition.storage_dir(version, file_and_scope),
+      Versioning.resolve_file_name(definition, version, file_and_scope)
+    ])
+
+    case File.read(file_path) do
+      {:ok, binary} ->
+        content_type = get_content_type(file_path)
+        {:ok, binary, content_type}
+
+      {:error, reason} ->
+        {:error, reason}
+    end
+  end
+
   defp host(definition) do
     case definition.asset_host() do
       {:system, env_var} when is_binary(env_var) -> System.get_env(env_var)
       url -> url
+    end
+  end
+
+  defp get_content_type(file_path) do
+    case MIME.from_path(file_path) do
+      "application/octet-stream" -> "application/octet-stream"
+      mime_type -> mime_type
     end
   end
 end

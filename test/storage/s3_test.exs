@@ -317,4 +317,63 @@ defmodule WaffleTest.Storage.S3 do
   test "url for a skipped version" do
     assert nil == DefinitionWithSkipped.url("image.png")
   end
+
+  @tag :s3
+  @tag timeout: 15_000
+  test "download public file" do
+    assert {:ok, "image.png"} == DummyDefinition.store(@img)
+    {:ok, binary, content_type} = DummyDefinition.download("image.png")
+
+    assert is_binary(binary)
+    assert byte_size(binary) > 0
+    assert content_type == "image/png"
+
+    delete_and_assert_not_found(DummyDefinition, "image.png")
+  end
+
+  @tag :s3
+  @tag timeout: 15_000
+  test "download private file" do
+    assert {:ok, "image.png"} == DummyDefinition.store({@img, :private})
+    {:ok, binary, content_type} = DummyDefinition.download("image.png")
+
+    assert is_binary(binary)
+    assert byte_size(binary) > 0
+    assert content_type == "image/png"
+
+    delete_and_assert_not_found(DummyDefinition, "image.png")
+  end
+
+  @tag :s3
+  @tag timeout: 15_000
+  test "download with scope" do
+    scope = %{id: 1}
+    {:ok, path} = DefinitionWithScope.store({"test/support/image.png", scope})
+    {:ok, binary, content_type} = DefinitionWithScope.download({path, scope})
+
+    assert is_binary(binary)
+    assert byte_size(binary) > 0
+    assert content_type == "image/png"
+
+    delete_and_assert_not_found(DefinitionWithScope, {path, scope})
+  end
+
+  @tag :s3
+  @tag timeout: 15_000
+  test "download nonexistent file" do
+    {:error, _reason} = DummyDefinition.download("nonexistent.png")
+  end
+
+  @tag :s3
+  @tag timeout: 150_000
+  test "download converted version" do
+    assert {:ok, "image.png"} == DefinitionWithThumbnail.store(@img)
+    {:ok, binary, content_type} = DefinitionWithThumbnail.download("image.png", :thumb)
+
+    assert is_binary(binary)
+    assert byte_size(binary) > 0
+    assert content_type in ["image/jpeg", "image/jpg"]
+
+    delete_and_assert_not_found(DefinitionWithThumbnail, "image.png")
+  end
 end

@@ -7,6 +7,7 @@ defmodule Waffle.StorageBehavior do
   - `put/3`: Saves a file and returns the file name or an error.
   - `url/3`: Generates a URL for accessing a file.
   - `delete/3`: Deletes a file and returns the result of the operation.
+  - `download/3`: Downloads a file and returns the binary content or an error.
   """
 
   @callback put(definition :: atom, version :: atom, file_and_scope :: {Waffle.File.t(), any}) ::
@@ -17,4 +18,7 @@ defmodule Waffle.StorageBehavior do
 
   @callback delete(definition :: atom, version :: atom, file_and_scope :: {Waffle.File.t(), any}) ::
               atom
+
+  @callback download(definition :: atom, version :: atom, file_and_scope :: {Waffle.File.t(), any}) ::
+              {:ok, binary :: binary, content_type :: String.t()} | {:error, reason :: any}
 end

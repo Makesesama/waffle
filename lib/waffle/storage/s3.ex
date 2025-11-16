@@ -172,6 +172,21 @@ defmodule Waffle.Storage.S3 do
     :ok
   end
 
+  @impl true
+  def download(definition, version, file_and_scope) do
+    s3_bucket = s3_bucket(definition, file_and_scope)
+    s3_key = s3_key(definition, version, file_and_scope)
+
+    case S3.get_object(s3_bucket, s3_key) |> ExAws.request() do
+      {:ok, %{body: body, headers: headers}} ->
+        content_type = get_content_type(headers)
+        {:ok, body, content_type}
+
+      {:error, error} ->
+        {:error, error}
+    end
+  end
+
   def s3_key(definition, version, file_and_scope) do
     Path.join([
       definition.storage_dir(version, file_and_scope),
@@ -299,5 +314,14 @@ defmodule Waffle.Storage.S3 do
         acc -> {:cont, acc, []}
       end
     )
+  end
+
+  defp get_content_type(headers) do
+    headers
+    |> Enum.find_value("application/octet-stream", fn
+      {"Content-Type", value} -> value
+      {"content-type", value} -> value
+      _ -> nil
+    end)
   end
 end
